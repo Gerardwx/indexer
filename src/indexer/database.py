@@ -39,6 +39,7 @@ class FileDatabase:
             CREATE TABLE IF NOT EXISTS files (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 full_path TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
                 owner TEXT,
                 owner_uid INTEGER,
                 group_name TEXT,
@@ -61,9 +62,44 @@ class FileDatabase:
             CREATE INDEX IF NOT EXISTS idx_full_path ON files(full_path)
         """)
 
+        # Create index on name for faster name-based searches
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_name ON files(name)
+        """)
+
         # Create index on host for filtering by host
         cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_host ON files(host)
+        """)
+
+        # Create search cache table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS search_cache (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                search_type TEXT NOT NULL,
+                search_pattern TEXT NOT NULL,
+                result_count INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_used_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(search_type, search_pattern)
+            )
+        """)
+
+        # Create search cache results junction table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS search_cache_results (
+                cache_id INTEGER NOT NULL,
+                file_id INTEGER NOT NULL,
+                result_order INTEGER NOT NULL,
+                FOREIGN KEY (cache_id) REFERENCES search_cache(id) ON DELETE CASCADE,
+                FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE CASCADE,
+                PRIMARY KEY (cache_id, file_id)
+            )
+        """)
+
+        # Create index on cache_id for faster lookups
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_cache_results ON search_cache_results(cache_id)
         """)
 
         self.conn.commit()
@@ -76,15 +112,21 @@ class FileDatabase:
             file_data: Dictionary containing file metadata
         """
         cursor = self.conn.cursor()
+
+        # Extract filename from full_path if not provided
+        if 'name' not in file_data:
+            file_data['name'] = Path(file_data['full_path']).name
+
         cursor.execute("""
             INSERT OR REPLACE INTO files (
-                full_path, owner, owner_uid, group_name, group_gid,
+                full_path, name, owner, owner_uid, group_name, group_gid,
                 modification_time, access_time, creation_time,
                 permissions, permissions_octal, size_bytes,
                 is_directory, is_symlink, host
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             file_data['full_path'],
+            file_data['name'],
             file_data.get('owner'),
             file_data.get('owner_uid'),
             file_data.get('group_name'),

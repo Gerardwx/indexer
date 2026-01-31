@@ -1,0 +1,24 @@
+---
+directories:
+  - /Applications
+  - /Library
+  - /Users
+  - /Volumes/Queen
+  - /bin
+  - /cores
+  - /dev
+  - /etc
+  - /home
+  - /opt
+  - /private
+  - /sbin
+  - /usr
+  - /var
+nfs:
+  myserver:
+    user: admin 
+    key: /tmp/id_rsa
+    map: 
+      /nfs/archive: /System/Volumes/Data/archive
+database: /var/tmp/sqlite.db
+...

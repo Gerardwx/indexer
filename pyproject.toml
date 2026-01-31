@@ -23,7 +23,7 @@ where = ["src"]  # Specify the "src" directory to look for packages
 
 [project.scripts]
 indexer = "indexer.main:main"
-indexer-search = "indexer.search:main"
+ilocate = "indexer.search:main"
 
 [project.optional-dependencies] 
 # test = ['pytest']
@@ -31,8 +31,3 @@ indexer-search = "indexer.search:main"
 [build-system]
 requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
-
-[[tool.uv.index]]
-name = "nmrbox"
-url = "https://apt.nmrbox.org/pip"
-
