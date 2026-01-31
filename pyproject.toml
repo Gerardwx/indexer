@@ -1,0 +1,38 @@
+[project]
+name = "indexer"
+description = "TBD"
+license = {text = "MIT" }
+version = "1.0"
+dependencies = [
+    "pyyaml>=6.0",
+    "paramiko>=3.0"
+]
+requires-python= ">= 3.10"
+readme = "README.md"
+authors = [
+    {name = "Gerard"},
+    {email = "gweatherby@uchc.edu"}
+]
+
+[tool.setuptools]
+package-dir = {"" = "src" }  # Tells setuptools that the root package is in the "src" directory
+
+[tool.setuptools.packages.find]
+where = ["src"]  # Specify the "src" directory to look for packages
+
+
+[project.scripts]
+indexer = "indexer.main:main"
+indexer-search = "indexer.search:main"
+
+[project.optional-dependencies] 
+# test = ['pytest']
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[[tool.uv.index]]
+name = "nmrbox"
+url = "https://apt.nmrbox.org/pip"
+
